@@ -1,0 +1,18 @@
+Copyright (c) 2026 its_zorolive
+
+Non-Commercial License (Play_VODKA.bat)
+
+Permission is granted, free of charge, to use, edit, fork, and share
+Play_VODKA.bat for personal and non-commercial use only, subject to these
+conditions:
+
+1. No Commercial Use: You may NOT sell this .bat file, include it in any paid
+   bundle, lock it behind paywalls or ad-monetized links, or use it to make
+   money in any way.
+2. Credit: Original credit to its_zorolive must remain in any shared or edited
+   copies.
+3. No Misuse: Do not use this .bat file for malicious purposes or pass off an
+   edited version as the official file by its_zorolive.
+
+THIS .BAT FILE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND. THE AUTHOR
+IS NOT LIABLE FOR ANY ISSUES OR DAMAGES FROM USING IT. USE AT YOUR OWN RISK.
