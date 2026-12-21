@@ -1,88 +1,46 @@
 @echo off
-title VODKA helper - its_zorolive
+title VODKA helper
+rem based on the idea of its_zorolive's Play_VODKA.bat (personal use)
 
-rem VODKA launcher helper v1.2
-rem made by its_zorolive
-rem insta: instagram.com/its_zorolive
-rem yt: youtube.com/@its_zorolive
-rem
-rem (c) 2026 its_zorolive, all rights reserved.
-rem free to use and share for personal use, keep this header + credits.
-rem only edit the settings below. dont repost it as yours or sell it.
-rem no warranty, use at your own risk. not affiliated with VODKA devs.
+set "DIR=%LOCALAPPDATA%\VODKA"
+set "STATE=%TEMP%\vodka_oldplan.txt"
+set HIGH=8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c
 
-rem ---- settings, 1 = on, 0 = off ----
-set FREEZE_FIX=1
-set HIGH_POWER_PLAN=1
-set SET_PRIORITY=1
-rem game process name without .exe, leave empty if you dont know it
-set GAME_PROC=
-set PERSIST=0
-rem ---- end settings ----
-
-set HANDLE=its_zorolive
-set "FOLDER=%LOCALAPPDATA%\VODKA"
-set EXE=vodka-launcher.exe
-
-findstr /i /c:"instagram.com/%HANDLE%" "%~f0" >nul || goto bad
-findstr /i /c:"youtube.com/@%HANDLE%" "%~f0" >nul || goto bad
-goto ok
-
-:bad
-echo this file was edited, get the original from @%HANDLE%
-pause
-exit /b
-
-:ok
-cls
-echo ------------------------------------------
-echo   VODKA helper by its_zorolive
-echo   insta: instagram.com/its_zorolive
-echo   yt: youtube.com/@its_zorolive
-echo   i just play games, follow + support me :)
-echo ------------------------------------------
-echo.
-
-if not exist "%FOLDER%\%EXE%" (
-    echo cant find %EXE% in %FOLDER%
-    dir /b "%FOLDER%\*.exe"
+if not exist "%DIR%\vodka-launcher.exe" (
+    echo cant find vodka-launcher.exe in %DIR%
     pause
     exit /b
 )
 
-if "%HIGH_POWER_PLAN%"=="1" (
-    for /f "tokens=4" %%G in ('powercfg /getactivescheme') do set OLDPLAN=%%G
-    powercfg /setactive 8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c >nul 2>&1 || set OLDPLAN=
+rem clean up if the PC shut down last time
+call :restore
+
+set OLDPLAN=
+for /f "tokens=4" %%G in ('powercfg /getactivescheme') do set OLDPLAN=%%G
+if /i "%OLDPLAN%"=="%HIGH%" set OLDPLAN=
+if defined OLDPLAN (
+    >"%STATE%" echo %OLDPLAN%
+    powercfg /setactive %HIGH%
 )
 
-if "%FREEZE_FIX%"=="1" (
-    set LARP_DEFER_LISTS=0
-    if "%PERSIST%"=="1" setx LARP_DEFER_LISTS 0 >nul
-    echo freeze fix on
-)
+rem hidden watcher: restores settings if this window is closed
+powershell -NoProfile -Command "$p=(Get-CimInstance Win32_Process -Filter ('ProcessId='+$PID)).ParentProcessId; Start-Process powershell -WindowStyle Hidden -ArgumentList ('-NoProfile -Command Wait-Process -Id '+$p+'; powercfg /setactive %OLDPLAN%; Remove-Item $env:TEMP\vodka_oldplan.txt; foreach($x in Get-Process vodka-launcher,vodka -ErrorAction SilentlyContinue){$x.PriorityClass=32}')"
 
-echo starting launcher...
-start "" "%FOLDER%\%EXE%"
-timeout /t 5 /nobreak >nul
-echo running, keep this window open while you play
+set LARP_DEFER_LISTS=0
+start "" /d "%DIR%" "%DIR%\vodka-launcher.exe"
+echo running. closing this window puts your settings back.
 
-set TICK=0
 :check
-timeout /t 3 /nobreak >nul
-set /a TICK+=1
-if %TICK%==5 call :prio
-if %TICK%==20 call :prio
-tasklist /fi "imagename eq %EXE%" 2>nul | find /i "%EXE%" >nul
-if not errorlevel 1 goto check
+timeout /t 5 /nobreak >nul
+powershell -NoProfile -Command "foreach($x in Get-Process vodka-launcher,vodka -ErrorAction SilentlyContinue){$x.PriorityClass='AboveNormal'}"
+tasklist | findstr /i /b "vodka-launcher.exe vodka.exe" >nul && goto check
 
-echo launcher closed, putting things back
-if defined OLDPLAN powercfg /setactive %OLDPLAN% >nul 2>&1
-if "%PERSIST%"=="1" reg delete "HKCU\Environment" /v LARP_DEFER_LISTS /f >nul 2>&1
-echo done. follow @%HANDLE% on insta and yt
-timeout /t 3 >nul
+call :restore
 exit /b
 
-:prio
-if not "%SET_PRIORITY%"=="1" exit /b
-powershell -NoProfile -Command "foreach($n in '%EXE:.exe=%','%GAME_PROC%'){ if($n){ Get-Process -Name $n -ErrorAction SilentlyContinue | %% { try{ $_.PriorityClass='High' }catch{} } } }" >nul 2>&1
+:restore
+if not exist "%STATE%" exit /b
+set /p SAVED=<"%STATE%"
+powercfg /setactive %SAVED%
+del "%STATE%"
 exit /b
